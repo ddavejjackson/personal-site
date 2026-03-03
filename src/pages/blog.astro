@@ -1,0 +1,91 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+interface BlogPost {
+  url: string;
+  title: string;
+  description?: string;
+  date: string;
+}
+
+const modules = import.meta.glob("./posts/*.md");
+
+const posts: BlogPost[] = await Promise.all(
+  Object.values(modules).map(async (resolver) => {
+    const post = await resolver() as {
+      url: string;
+      frontmatter: {
+        title: string;
+        description?: string;
+        date: string;
+      };
+    };
+
+    return {
+      url: post.url,
+      ...post.frontmatter,
+    };
+  })
+);
+
+const datedPosts = posts.filter((post) => post.date);
+
+datedPosts.sort(
+  (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+);
+---
+
+<BaseLayout title="Blog | Cyb3r Blog">
+
+  <section class="text-center py-16">
+    <h1 class="text-4xl md:text-5xl font-bold text-primary-100 mb-4">
+      Blog
+    </h1>
+    <p class="text-primary-200 max-w-2xl mx-auto">
+      Recent posts sorted by publication date.
+    </p>
+  </section>
+
+  <section class="max-w-6xl mx-auto px-4 pb-20">
+
+    {datedPosts.length === 0 ? (
+      <p class="text-center text-primary-200">
+        No posts published yet.
+      </p>
+    ) : (
+      <div class="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+
+        {datedPosts.map((post) => (
+          <a
+            href={post.url}
+            class="group block bg-primary-500 border border-primary-300
+                   rounded-xl p-6 transition duration-300
+                   hover:border-primary-200 hover:shadow-xl"
+          >
+            <h2 class="text-xl font-semibold text-primary-100 mb-3
+                       group-hover:text-primary-200 transition">
+              {post.title}
+            </h2>
+
+            {post.description && (
+              <p class="text-primary-200 mb-4 line-clamp-3">
+                {post.description}
+              </p>
+            )}
+
+            <p class="text-sm text-primary-300">
+              {new Date(post.date).toLocaleDateString("en-US", {
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+              })}
+            </p>
+          </a>
+        ))}
+
+      </div>
+    )}
+
+  </section>
+
+</BaseLayout>
